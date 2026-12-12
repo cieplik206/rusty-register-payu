@@ -1,0 +1,41 @@
+{
+    "app": {
+        "description": "ادفع بأمان باستخدام بطاقة الائتمان أو بطاقة الخصم أو الخدمات المصرفية عبر الإنترنت أو UPI والمحافظ عبر PayU",
+        "title": "PayU",
+        "redirect": {
+            "click-if-not-redirected": "انقر هنا للمتابعة",
+            "please-wait": "يرجى الانتظار بينما نقوم بتوجيهك إلى بوابة الدفع...",
+            "redirect-message": "إذا لم يتم إعادة توجيهك تلقائيًا، انقر على الزر أدناه.",
+            "redirecting": "إعادة التوجيه إلى PayU...",
+            "redirecting-to-payment": "إعادة التوجيه إلى دفع PayU",
+            "secure-payment": "بوابة دفع آمنة"
+        },
+        "response": {
+            "cart-not-found": "لم يتم العثور على السلة. يرجى المحاولة مرة أخرى.",
+            "hash-mismatch": "فشل التحقق من الدفع. عدم تطابق التجزئة.",
+            "invalid-transaction": "معاملة غير صالحة. يرجى المحاولة مرة أخرى.",
+            "order-creation-failed": "فشل إنشاء الطلب. يرجى الاتصال بالدعم.",
+            "payment-already-processed": "تمت معالجة الدفع بالفعل.",
+            "payment-cancelled": "تم إلغاء الدفع. يمكنك المحاولة مرة أخرى.",
+            "payment-failed": "فشل الدفع. يرجى المحاولة مرة أخرى.",
+            "payment-success": "تم الدفع بنجاح!",
+            "provide-credentials": "يرجى تكوين مفتاح التاجر وSalt في لوحة الإدارة.",
+            "supported-currency-error": "العملة :currency غير مدعومة. العملات المدعومة هي: :supportedCurrencies."
+        },
+        "admin": {
+            "name": "باي يو",
+            "info": "قبول المدفوعات عبر PayU.",
+            "merchant-key": "مفتاح التاجر",
+            "merchant-salt": "ملح التاجر",
+            "merchant-key-info": "أدخل مفتاح التاجر الخاص بك من لوحة تحكم باي يو",
+            "merchant-salt-info": "أدخل ملح التاجر الخاص بك من لوحة تحكم باي يو",
+            "status": "الحالة",
+            "title": "العنوان",
+            "description": "الوصف",
+            "logo": "الشعار",
+            "logo-information": "الحجم المُوصى به: 55 x 45 بكسل.",
+            "sandbox": "صندوق رملي",
+            "sort-order": "ترتيب الفرز"
+        }
+    }
+}

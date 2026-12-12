@@ -1,0 +1,62 @@
+{
+    "app": {
+        "admin": {
+            "active-info": "PayU is offered at checkout only while the store also sets PAYU_ENABLED=true. Settings in the environment take precedence over these fields.",
+            "description": "Description",
+            "info": "Accept payments through PayU.",
+            "logo": "Logo",
+            "logo-information": "Recommended size: 55 x 45 pixels.",
+            "merchant-key": "Merchant Key",
+            "merchant-key-info": "Enter your PayU Merchant Key obtained from PayU dashboard",
+            "merchant-salt": "Merchant Salt",
+            "merchant-salt-info": "Enter your PayU Merchant Salt obtained from PayU dashboard",
+            "name": "PayU",
+            "sandbox": "Sandbox",
+            "sort-order": "Sort Order",
+            "status": "Status",
+            "title": "Title"
+        },
+        "comment": {
+            "canceled-paid": "PayU confirmed payment :txnid for this order after it was canceled. Refund it or restore the order.",
+            "paid": "PayU payment :txnid (PayU ID :mihpayid) confirmed.",
+            "second-payment": "PayU confirmed a second payment, :txnid, for this order, which was already paid. Refund it in the PayU dashboard."
+        },
+        "description": "Pay securely using Credit Card, Debit Card, Net Banking, UPI & Wallets via PayU",
+        "pay": {
+            "amount": "Amount to pay",
+            "back-to-store": "Back to the store",
+            "pay-now": "Pay with PayU",
+            "title": "Pay for order #:order",
+            "unavailable": "PayU is not available right now. Please contact the store."
+        },
+        "redirect": {
+            "click-if-not-redirected": "Click here to continue",
+            "please-wait": "Please wait while we redirect you to the payment gateway...",
+            "redirect-message": "If you are not redirected automatically, click the button below.",
+            "redirecting": "Redirecting to PayU...",
+            "redirecting-to-payment": "Redirecting to PayU Payment",
+            "secure-payment": "Secure Payment Gateway"
+        },
+        "response": {
+            "cart-not-found": "Cart not found. Please try again.",
+            "hash-mismatch": "Payment verification failed. Hash mismatch.",
+            "invalid-transaction": "Invalid transaction. Please try again.",
+            "order-creation-failed": "Failed to create order. Please contact support.",
+            "payment-already-processed": "Payment already processed.",
+            "payment-cancelled": "Payment was cancelled. You can try again.",
+            "payment-failed": "Payment failed. Please try again.",
+            "payment-mismatch": "The payment PayU reported does not match the order. Please contact the store.",
+            "payment-pending": "PayU has not confirmed your payment yet.",
+            "payment-success": "Payment completed successfully!",
+            "provide-credentials": "Please configure PayU Merchant Key and Salt in the admin panel.",
+            "supported-currency-error": "The currency :currency is not supported. Supported Currencies: :supportedCurrencies.",
+            "unknown-transaction": "We could not match this payment to an order. Please contact the store with your PayU transaction ID."
+        },
+        "title": "PayU",
+        "wait": {
+            "check-again": "Check again",
+            "message": "We are waiting for PayU to confirm the payment of order #:order. This page checks again on its own.",
+            "title": "Confirming your payment"
+        }
+    }
+}

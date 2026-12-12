@@ -1,0 +1,62 @@
+{
+    "app": {
+        "admin": {
+            "active-info": "PayU jest dostępne w kasie tylko wtedy, gdy sklep ustawia również PAYU_ENABLED=true. Ustawienia w środowisku mają pierwszeństwo przed tymi polami.",
+            "description": "Opis",
+            "info": "Przyjmuj płatności przez PayU.",
+            "logo": "Logo",
+            "logo-information": "Zalecany rozmiar: 55 x 45 pikseli.",
+            "merchant-key": "Klucz sprzedawcy",
+            "merchant-key-info": "Wprowadź klucz sprzedawcy PayU uzyskany z panelu PayU",
+            "merchant-salt": "Sól sprzedawcy",
+            "merchant-salt-info": "Wprowadź sól sprzedawcy PayU uzyskaną z panelu PayU",
+            "name": "PayU",
+            "sandbox": "Piaskownica",
+            "sort-order": "Kolejność sortowania",
+            "status": "Status",
+            "title": "Tytuł"
+        },
+        "comment": {
+            "canceled-paid": "PayU potwierdziło płatność :txnid za zamówienie po jego anulowaniu. Zwróć ją albo przywróć zamówienie.",
+            "paid": "Płatność PayU :txnid (identyfikator PayU :mihpayid) potwierdzona.",
+            "second-payment": "PayU potwierdziło drugą płatność, :txnid, za to już opłacone zamówienie. Zwróć ją w panelu PayU."
+        },
+        "description": "Płać bezpiecznie przy użyciu karty kredytowej, karty debetowej, bankowości internetowej, UPI i portfeli za pośrednictwem PayU",
+        "pay": {
+            "amount": "Kwota do zapłaty",
+            "back-to-store": "Wróć do sklepu",
+            "pay-now": "Zapłać przez PayU",
+            "title": "Płatność za zamówienie nr :order",
+            "unavailable": "PayU jest teraz niedostępne. Skontaktuj się ze sklepem."
+        },
+        "redirect": {
+            "click-if-not-redirected": "Kliknij tutaj, aby kontynuować",
+            "please-wait": "Proszę czekać, przekierowujemy Cię do bramy płatności...",
+            "redirect-message": "Jeśli nie zostaniesz automatycznie przekierowany, kliknij przycisk poniżej.",
+            "redirecting": "Przekierowywanie do PayU...",
+            "redirecting-to-payment": "Przekierowywanie do płatności PayU",
+            "secure-payment": "Bezpieczna bramka płatności"
+        },
+        "response": {
+            "cart-not-found": "Koszyk nie został znaleziony. Spróbuj ponownie.",
+            "hash-mismatch": "Weryfikacja płatności nie powiodła się. Niezgodność hash.",
+            "invalid-transaction": "Nieprawidłowa transakcja. Spróbuj ponownie.",
+            "order-creation-failed": "Utworzenie zamówienia nie powiodło się. Skontaktuj się z pomocą techniczną.",
+            "payment-already-processed": "Płatność została już przetworzona.",
+            "payment-cancelled": "Płatność została anulowana. Możesz spróbować ponownie.",
+            "payment-failed": "Płatność nie powiodła się. Spróbuj ponownie.",
+            "payment-mismatch": "Płatność zgłoszona przez PayU nie zgadza się z zamówieniem. Skontaktuj się ze sklepem.",
+            "payment-pending": "PayU jeszcze nie potwierdziło płatności.",
+            "payment-success": "Płatność zakończona pomyślnie!",
+            "provide-credentials": "Skonfiguruj klucz handlowca PayU i Salt w panelu administracyjnym.",
+            "supported-currency-error": "Waluta :currency nie jest obsługiwana. Obsługiwane waluty: :supportedCurrencies.",
+            "unknown-transaction": "Nie udało się dopasować tej płatności do zamówienia. Skontaktuj się ze sklepem, podając identyfikator transakcji PayU."
+        },
+        "title": "PayU",
+        "wait": {
+            "check-again": "Sprawdź ponownie",
+            "message": "Czekamy, aż PayU potwierdzi płatność za zamówienie nr :order. Ta strona sprawdzi to ponownie sama.",
+            "title": "Potwierdzamy płatność"
+        }
+    }
+}
