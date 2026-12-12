@@ -9,8 +9,10 @@ use rusty_register_payu::payments;
 use rusty_register_payu::settings::Settings;
 
 use crate::mock::{KEY, PayU};
+use crate::offline;
 use crate::support::{
-    Shopper, admin_configured, admin_setting, disabled, enabled, in_dollars, product, sell_in_inr, without_keys,
+    Shopper, admin_configured, admin_setting, disabled, disabled_beside_offline, enabled, in_dollars,
+    in_dollars_beside_offline, product, sell_in_inr, without_keys,
 };
 
 #[laravel::test(app = disabled)]
@@ -23,13 +25,37 @@ async fn installed_but_not_enabled_it_stays_out_of_checkout(app: Application) ->
     let product = product(&app, "499.00").await?;
     let shopper = Shopper::new(&app);
 
+    // PayU is the store's only payment package, and it is off: checkout offers nothing.
+    let (listed, cart_id) = shopper.prepare(&product, false).await?;
+    assert!(listed.is_empty(), "{listed:?}");
+
+    // Neither the disabled method nor one no package registers is accepted, and no order is
+    // placed without a method.
+    shopper.choose("payu").await.assert_status(403);
+    shopper.choose("cashondelivery").await.assert_status(403);
+    shopper.place_order_refused(cart_id).await?;
+    app.assert_database_count("orders", 0).await;
+    app.assert_database_count("payu_payments", 0).await;
+    http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = disabled_beside_offline)]
+async fn installed_but_not_enabled_it_leaves_another_method_alone(app: Application) -> laravel::Result<()> {
+    let http = PayU::default().fake();
+    sell_in_inr().await?;
+    let product = product(&app, "499.00").await?;
+    let shopper = Shopper::new(&app);
+
     let (listed, _) = shopper.prepare(&product, false).await?;
-    assert!(!listed.iter().any(|code| code == "payu"), "{listed:?}");
+    assert_eq!(listed, [offline::CODE]);
     shopper.choose("payu").await.assert_status(403);
 
-    shopper.choose("cashondelivery").await.assert_ok();
+    shopper.choose(offline::CODE).await.assert_ok();
     let next = shopper.place_order().await?;
     assert!(next.contains("/checkout/onepage/success"), "{next}");
+    app.assert_database_count("orders", 1).await;
     app.assert_database_count("payu_payments", 0).await;
 
     // The order a disabled PayU is asked to open is refused, which rolls back the core's placement.
@@ -47,9 +73,10 @@ async fn without_a_merchant_key_and_salt_it_is_not_offered(app: Application) -> 
     let product = product(&app, "499.00").await?;
     let shopper = Shopper::new(&app);
 
-    let (listed, _) = shopper.prepare(&product, false).await?;
-    assert!(!listed.iter().any(|code| code == "payu"), "{listed:?}");
+    let (listed, cart_id) = shopper.prepare(&product, false).await?;
+    assert!(listed.is_empty(), "{listed:?}");
     shopper.choose("payu").await.assert_status(403);
+    shopper.place_order_refused(cart_id).await?;
     assert!(!Settings::load().await?.is_available());
 
     Ok(())
@@ -61,11 +88,26 @@ async fn a_store_that_does_not_sell_in_rupees_is_not_offered_payu(app: Applicati
     let product = product(&app, "20.00").await?;
     let shopper = Shopper::new(&app);
 
+    let (listed, cart_id) = shopper.prepare(&product, false).await?;
+    assert!(listed.is_empty(), "{listed:?}");
+    shopper.choose("payu").await.assert_status(403);
+    shopper.choose("cashondelivery").await.assert_status(403);
+    shopper.place_order_refused(cart_id).await?;
+    app.assert_database_count("orders", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = in_dollars_beside_offline)]
+async fn payu_refuses_an_order_that_is_not_in_rupees(app: Application) -> laravel::Result<()> {
+    let product = product(&app, "20.00").await?;
+    let shopper = Shopper::new(&app);
+
     let (listed, _) = shopper.prepare(&product, false).await?;
-    assert!(!listed.iter().any(|code| code == "payu"), "{listed:?}");
+    assert_eq!(listed, [offline::CODE]);
     shopper.choose("payu").await.assert_status(403);
 
-    shopper.choose("cashondelivery").await.assert_ok();
+    shopper.choose(offline::CODE).await.assert_ok();
     shopper.place_order().await?;
     let order = Order::query().first().await?.expect("the order");
     let refused = PayUGateway.checkout_redirect(&order).await.unwrap_err().to_string();
@@ -82,7 +124,7 @@ async fn enabled_it_is_listed_with_its_title_logo_and_position(app: Application)
     let shopper = Shopper::new(&app);
 
     let (listed, _) = shopper.prepare(&product, false).await?;
-    assert!(listed.iter().any(|code| code == "payu"), "{listed:?}");
+    assert_eq!(listed, ["payu"]);
 
     let listing = PayUGateway.listing().await?;
     assert_eq!(listing.title, "PayU");

@@ -6,6 +6,8 @@
 #[path = "../../tests/payu/mock.rs"]
 #[allow(dead_code)]
 mod mock;
+#[path = "../../tests/payu/offline.rs"]
+mod offline;
 #[path = "../../tests/payu/support.rs"]
 #[allow(dead_code)]
 mod support;
@@ -18,9 +20,23 @@ use mock::{PayU, response};
 use support::{Shopper, assert_settled, order_with_payu, payu_envs, product, sell_in_inr, webhook};
 
 fn host(envs: Vec<(String, String)>) -> Application {
+    storefront(host::configure(), envs)
+}
+
+/// The host with the tests' own offline method registered beside PayU.
+fn host_beside_offline(envs: Vec<(String, String)>) -> Application {
+    storefront(
+        host::configure().with_providers(|providers| {
+            providers.add(offline::OfflineProvider);
+        }),
+        envs,
+    )
+}
+
+fn storefront(builder: laravel::foundation::ApplicationBuilder, envs: Vec<(String, String)>) -> Application {
     let database = std::env::var("TEST_DATABASE_URL").ok();
 
-    host::configure()
+    builder
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs(database.iter().map(|url| ("DATABASE_URL", url.as_str())))
         .with_envs([
@@ -48,6 +64,11 @@ fn installed() -> Application {
     host(vec![("APP_CURRENCY".into(), "INR".into())])
 }
 
+/// As installed, beside another method.
+fn installed_beside_offline() -> Application {
+    host_beside_offline(vec![("APP_CURRENCY".into(), "INR".into())])
+}
+
 /// Enabled, with fictional credentials and PayU's stand-in.
 fn enabled() -> Application {
     host(payu_envs(&[]))
@@ -61,13 +82,35 @@ async fn the_installed_plugin_stays_out_of_checkout_until_enabled(app: Applicati
     let product = product(&app, "199.00").await?;
     let shopper = Shopper::new(&app);
 
+    // The host's only payment package is off: checkout offers nothing, accepts neither PayU nor
+    // a method no package registers, and places no order.
+    let (listed, cart_id) = shopper.prepare(&product, false).await?;
+    assert!(listed.is_empty(), "{listed:?}");
+    shopper.choose("payu").await.assert_status(403);
+    shopper.choose("cashondelivery").await.assert_status(403);
+    shopper.place_order_refused(cart_id).await?;
+    app.assert_database_count("orders", 0).await;
+    http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = installed_beside_offline)]
+async fn the_installed_plugin_leaves_another_method_alone(app: Application) -> laravel::Result<()> {
+    let http = PayU::default().fake();
+    sell_in_inr().await?;
+    let product = product(&app, "199.00").await?;
+    let shopper = Shopper::new(&app);
+
     let (listed, _) = shopper.prepare(&product, false).await?;
-    assert!(!listed.iter().any(|code| code == "payu"), "{listed:?}");
+    assert_eq!(listed, [offline::CODE]);
     shopper.choose("payu").await.assert_status(403);
 
-    shopper.choose("cashondelivery").await.assert_ok();
+    shopper.choose(offline::CODE).await.assert_ok();
     let next = shopper.place_order().await?;
     assert!(next.contains("/checkout/onepage/success"), "{next}");
+    app.assert_database_count("orders", 1).await;
+    app.assert_database_count("payu_payments", 0).await;
     http.assert_nothing_sent();
 
     Ok(())

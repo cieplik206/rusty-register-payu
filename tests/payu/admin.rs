@@ -14,6 +14,7 @@ use rusty_register_payu::settings::{ADMIN_GROUP, Settings};
 use serde_json::{Value, json};
 
 use crate::mock::{KEY, PayU, SALT};
+use crate::offline;
 use crate::support::*;
 
 const FIELDS: [&str; 8] = [
@@ -147,7 +148,7 @@ async fn the_panel_lists_the_payu_settings_without_the_environment(app: Applicat
     Ok(())
 }
 
-#[laravel::test(app = admin_configured)]
+#[laravel::test(app = admin_configured_beside_offline)]
 async fn the_panel_loads_and_saves_the_payu_settings(app: Application) -> laravel::Result<()> {
     let _http = PayU::default().fake();
     sell_in_inr().await?;
@@ -250,24 +251,32 @@ async fn the_panel_loads_and_saves_the_payu_settings(app: Application) -> larave
     assert_eq!(Settings::load().await?.sort, 5);
     assert_eq!(Settings::load().await?.title, "Saved title");
 
-    // Switching the method off in the panel takes it out of checkout, PAYU_ENABLED or not.
+    let product = product(&app, "250.00").await?;
+    let (listed, _) = Shopper::new(&app).prepare(&product, false).await?;
+    assert_eq!(listed, [offline::CODE, "payu"]);
+
+    // Switching the method off in the panel, while the store's other method stays on, takes it
+    // out of checkout, PAYU_ENABLED or not.
     app.post(store_url())
         .with_session(session)
         .json(json!({
             "channel": "default",
             "locale": "en",
-            "sales": { "payment_methods": {
-                "payu": { "active": 0 },
-                "cashondelivery": { "active": 1, "title": "Cash on delivery" },
-            } },
+            "sales": { "payment_methods": { "payu": { "active": 0 } } },
         }))
         .await
-        .assert_redirect();
+        .assert_redirect()
+        .assert_session_has(
+            "success",
+            json!(rusty_register::support::translator::trans(
+                "admin::app.configuration.index.save-message",
+                &[]
+            )),
+        );
     assert!(!Settings::load().await?.is_available());
 
-    let product = product(&app, "250.00").await?;
     let (listed, _) = Shopper::new(&app).prepare(&product, false).await?;
-    assert!(!listed.iter().any(|code| code == "payu"), "{listed:?}");
+    assert_eq!(listed, [offline::CODE]);
 
     Ok(())
 }
@@ -298,8 +307,11 @@ async fn saving_the_panel_does_not_enable_payu_without_the_environment(app: Appl
     assert!(!settings.is_available(), "PAYU_ENABLED is still required");
 
     let product = product(&app, "250.00").await?;
-    let (listed, _) = Shopper::new(&app).prepare(&product, false).await?;
-    assert!(!listed.iter().any(|code| code == "payu"), "{listed:?}");
+    let shopper = Shopper::new(&app);
+    let (listed, cart_id) = shopper.prepare(&product, false).await?;
+    assert!(listed.is_empty(), "{listed:?}");
+    shopper.choose("payu").await.assert_status(403);
+    shopper.place_order_refused(cart_id).await?;
 
     Ok(())
 }

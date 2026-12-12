@@ -5,6 +5,7 @@
 #![recursion_limit = "256"]
 
 mod mock;
+mod offline;
 mod support;
 
 mod admin;

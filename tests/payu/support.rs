@@ -21,6 +21,7 @@ use rusty_register_payu::models::{PayUAttempt, PayUPayment};
 use serde_json::{Value, json};
 
 use crate::mock::{KEY, PAYMENT_URL, SALT, VERIFY_URL};
+use crate::offline::OfflineProvider;
 
 /// The settings of a storefront paying through the stand-in, with `envs` over them.
 pub fn payu_envs(envs: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -51,6 +52,17 @@ fn storefront(envs: &[(&str, &str)]) -> Application {
         .create()
 }
 
+/// [`storefront`] with the tests' own offline method registered beside PayU.
+fn storefront_beside_offline(envs: &[(&str, &str)]) -> Application {
+    rusty_register::testing::configure()
+        .with_providers(|providers| {
+            providers.add(PayUServiceProvider);
+            providers.add(OfflineProvider);
+        })
+        .with_envs(payu_envs(envs))
+        .create()
+}
+
 /// Enabled, with credentials.
 pub fn enabled() -> Application {
     storefront(&[])
@@ -71,16 +83,34 @@ pub fn without_keys() -> Application {
     storefront(&[("PAYU_MERCHANT_KEY", ""), ("PAYU_MERCHANT_SALT", "")])
 }
 
+/// Installed and migrated, not enabled, beside another method.
+pub fn disabled_beside_offline() -> Application {
+    storefront_beside_offline(&[("PAYU_ENABLED", "false")])
+}
+
+/// Enabled beside another method, in a store whose base currency is the US dollar.
+pub fn in_dollars_beside_offline() -> Application {
+    storefront_beside_offline(&[("APP_CURRENCY", "USD")])
+}
+
+/// The settings the store's admin configuration leaves PayU with.
+const LEFT_TO_THE_ADMIN: [(&str, &str); 5] = [
+    ("PAYU_MERCHANT_KEY", ""),
+    ("PAYU_MERCHANT_SALT", ""),
+    ("PAYU_SANDBOX", ""),
+    ("PAYU_PAYMENT_URL", ""),
+    ("PAYU_VERIFY_URL", ""),
+];
+
 /// Enabled, everything else left to the store's admin configuration, as a store that ran the
 /// built-in method has it.
 pub fn admin_configured() -> Application {
-    storefront(&[
-        ("PAYU_MERCHANT_KEY", ""),
-        ("PAYU_MERCHANT_SALT", ""),
-        ("PAYU_SANDBOX", ""),
-        ("PAYU_PAYMENT_URL", ""),
-        ("PAYU_VERIFY_URL", ""),
-    ])
+    storefront(&LEFT_TO_THE_ADMIN)
+}
+
+/// [`admin_configured`], beside another method.
+pub fn admin_configured_beside_offline() -> Application {
+    storefront_beside_offline(&LEFT_TO_THE_ADMIN)
 }
 
 /// The default channel sells in Indian rupees, the currency PayU India takes.
@@ -305,6 +335,22 @@ impl<'a> Shopper<'a> {
     pub async fn choose(&self, method: &str) -> TestResponse {
         let url = routes::url("shop.checkout.onepage.payment_methods.store", vec![]).unwrap();
         self.post_json(&url, json!({ "payment": { "method": method } })).await
+    }
+
+    /// Submits the order of a cart checkout refuses to place: no order is created from it.
+    pub async fn place_order_refused(&self, cart_id: u32) -> laravel::Result<()> {
+        let response = self
+            .post_json(&routes::url("shop.checkout.onepage.orders.store", vec![])?, json!({}))
+            .await;
+        assert!(
+            !response.status().is_success() || response.json()["data"]["redirect_url"].is_null(),
+            "checkout placed the order: {}",
+            response.text()
+        );
+        let orders = Order::query().filter(Order::cart_id.eq(cart_id as i32)).count().await?;
+        assert_eq!(orders, 0, "no order is placed from the cart");
+
+        Ok(())
     }
 
     /// Places the order; returns where checkout sends the shopper.
