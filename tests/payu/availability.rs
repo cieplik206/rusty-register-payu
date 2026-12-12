@@ -16,6 +16,14 @@ use crate::support::{
 };
 
 #[laravel::test(app = disabled)]
+async fn reports_can_name_payments_without_a_stored_title(_app: Application) -> laravel::Result<()> {
+    let core = rusty_register::support::core::load().await?;
+    assert_eq!(rusty_register::payment::display_title(&core, "payu", None), "PayU");
+    assert!(!rusty_register::payment::is_offline("payu"));
+    Ok(())
+}
+
+#[laravel::test(app = disabled)]
 async fn installed_but_not_enabled_it_stays_out_of_checkout(app: Application) -> laravel::Result<()> {
     let http = PayU::default().fake();
     app.assert_database_count("payu_payments", 0).await;

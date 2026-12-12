@@ -3,6 +3,7 @@
 use laravel::config::{Config, Env};
 use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
+use rusty_register::support::core::config as core_config;
 
 use crate::{admin, gateway, http, migrations};
 
@@ -30,6 +31,18 @@ impl ServiceProvider for PayUServiceProvider {
     async fn boot(&self, _app: &Container) -> laravel::Result<()> {
         // The method's settings in the admin panel, which the core no longer declares.
         admin::register();
+
+        let key = "payment_methods.payu.title";
+        if core_config::get(key).is_none() {
+            let config = crate::PayUConfig::current();
+            let title = config
+                .title
+                .as_deref()
+                .map(str::trim)
+                .filter(|title| !title.is_empty())
+                .unwrap_or("PayU");
+            core_config::set(key, title.into());
+        }
 
         Ok(())
     }
